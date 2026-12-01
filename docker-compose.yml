@@ -1,0 +1,22 @@
+services:
+  homelab-mcp:
+    # Prebuilt image from GitHub Actions. To build locally instead, comment
+    # out "image" and uncomment "build".
+    image: ghcr.io/b0bc/brushtrail-mcp:latest
+    # build: .
+    container_name: homelab-mcp
+    env_file: .env
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./certs:/certs:ro
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
