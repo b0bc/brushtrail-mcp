@@ -76,7 +76,7 @@ export async function startMockZabbix() {
           return reply([{ itemid: '30002', name: 'Pump runtime', key_: 'pump.runtime', units: 's', value_type: '3', hosts: [{ name: 'h2o-pi' }] }]);
         }
         return reply([
-          { itemid: '30001', name: 'Tank level', key_: 'tank.level', lastvalue: '1342.5', lastclock: String(now() - 60), units: 'gal', value_type: '0', state: '0', error: '', status: '0' },
+          { itemid: '30001', name: 'Tank level', key_: 'tank.level', lastvalue: '1342.5', lastclock: String(now() - 60), units: '!gal', value_type: '0', state: '0', error: '', status: '0' },
         ]);
       case 'history.get':
         if (params.itemids[0] === '30002') return reply([]);

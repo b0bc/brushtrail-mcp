@@ -287,7 +287,7 @@ export function createZabbixPack(): Pack {
           itemid: i.itemid,
           name: i.name,
           key: i.key_,
-          last_value: i.lastclock !== '0' ? `${i.lastvalue}${i.units ? ` ${i.units}` : ''}` : null,
+          last_value: i.lastclock !== '0' ? `${i.lastvalue}${cleanUnits(i.units) ? ` ${cleanUnits(i.units)}` : ''}` : null,
           last_checked: i.lastclock !== '0' ? unixToIso(i.lastclock) : null,
           value_type: VALUE_TYPES[i.value_type] ?? i.value_type,
           enabled: i.status === '0',
@@ -321,7 +321,7 @@ export function createZabbixPack(): Pack {
         item: item.name,
         key: item.key_,
         host: item.hosts?.[0]?.name,
-        units: item.units || undefined,
+        units: cleanUnits(item.units) || undefined,
         window_hours: args.hours,
       };
 
@@ -430,6 +430,11 @@ async function triggerHosts(client: ZabbixClient, triggerIds: string[]): Promise
   });
   for (const t of rows) map.set(t.triggerid, (t.hosts ?? []).map((h: any) => h.name));
   return map;
+}
+
+/** Zabbix prefixes units with "!" to disable unit conversion; strip it for display. */
+function cleanUnits(units: string | undefined): string {
+  return (units ?? '').replace(/^!/, '');
 }
 
 function round(n: number): number {
