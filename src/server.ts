@@ -5,6 +5,7 @@ import { createMcpHandler, McpServer, type McpRequestContext } from '@modelconte
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { loadTokens, requireToken } from './auth.js';
+import { renderDocs, type DocsInput } from './docs.js';
 import { ConfigError, envInt, envList, envOpt, envStr } from './config.js';
 import { audit, log } from './log.js';
 import { loadPacks } from './packs/index.js';
@@ -126,6 +127,43 @@ async function main(): Promise<void> {
   app.get('/healthz', (_req: Request, res: Response) => {
     res.json({ status: 'ok', version: VERSION });
   });
+
+  // Human-readable docs, generated from the live tool definitions. No auth, no secrets.
+  let statusCache: { at: number; value: DocsInput['status'] } | undefined;
+  const backendStatus = async (): Promise<DocsInput['status']> => {
+    if (statusCache && Date.now() - statusCache.at < 30_000) return statusCache.value;
+    const value: DocsInput['status'] = {};
+    await Promise.all(
+      packs.map(async (pack) => {
+        try {
+          const info = await pack.check();
+          value[pack.name] = {
+            ok: true,
+            summary: Object.entries(info)
+              .map(([k, v]) => `${k.replace(/_/g, ' ')}: ${Array.isArray(v) ? v.join(', ') : String(v)}`)
+              .join(' · '),
+          };
+        } catch (err) {
+          value[pack.name] = { ok: false, summary: err instanceof Error ? err.message : String(err) };
+        }
+      }),
+    );
+    statusCache = { at: Date.now(), value };
+    return value;
+  };
+  app.get(['/docs', '/docs/'], async (req: Request, res: Response) => {
+    const html = renderDocs({
+      version: VERSION,
+      packs,
+      tools,
+      baseUrl: `${req.protocol}://${req.get('host')}`,
+      status: await backendStatus(),
+      clients: tokens.map((t) => t.name),
+    });
+    res.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:");
+    res.type('html').send(html);
+  });
+  app.get('/', (_req: Request, res: Response) => res.redirect(302, '/docs'));
 
   app.all('/mcp', requireToken(tokens), (req: Request, res: Response) => {
     void nodeHandler(req, res, req.body);

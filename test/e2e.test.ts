@@ -112,6 +112,23 @@ describe('auth', () => {
     assert.equal(wrong.status, 401);
   });
 
+  test('docs page is public, lists every tool and leaks no secrets', async () => {
+    const r = await fetch(`http://127.0.0.1:${PORT}/docs`);
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get('content-type') ?? '', /text\/html/);
+    const html = await r.text();
+    for (const name of ['zabbix_problems', 'zabbix_item_history', 'elastic_search', 'elastic_aggregate', 'homelab_check']) {
+      assert.ok(html.includes(`id="${name}"`), `docs missing ${name}`);
+    }
+    assert.match(html, /min_severity/);
+    assert.match(html, /reachable/);
+    assert.match(html, /claude-desktop/);
+    for (const secret of [TOKEN_A, TOKEN_B, ZABBIX_TOKEN, ES_API_KEY]) assert.ok(!html.includes(secret), 'secret in docs');
+    assert.ok(!html.includes('127.0.0.1:' + new URL(process.env.npm_config_x ?? 'http://x').port + 'api_jsonrpc'));
+    const root = await fetch(`http://127.0.0.1:${PORT}/`, { redirect: 'manual' });
+    assert.equal(root.status, 302);
+  });
+
   test('healthz is public and reveals nothing about backends', async () => {
     const r = await fetch(`http://127.0.0.1:${PORT}/healthz`);
     const body = await r.json();

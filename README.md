@@ -12,6 +12,9 @@ A small, **read-only** [MCP](https://modelcontextprotocol.io) server for a home 
 
 ## Tools
 
+The running server also documents itself: open `/docs` in a browser (for example `https://mcp.lan.brushtrail.red/docs`) for every tool's parameters, live backend status and client setup. No token needed, and no secrets shown.
+
+
 | Tool | What it does |
 |---|---|
 | `zabbix_problems` | Unresolved problems now: host, severity, age, tags |
